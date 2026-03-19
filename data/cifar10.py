@@ -1,19 +1,5 @@
-"""
-CIFAR-10 data loading.
-
-Dataset facts:
-  - 60,000 32×32 RGB images across 10 classes
-  - 50,000 train / 10,000 test (no official validation split)
-  - Balanced: 5,000 train + 1,000 test images per class
-  - Classes: airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck
-
-Augmentations (train only):
-  - RandomCrop(32, padding=4): standard for CIFAR, avoids cropping artifacts
-  - RandomHorizontalFlip: halves the symmetry bias
-  - Normalize: per-channel mean/std computed on the training set
-
-No augmentation on test — deterministic evaluation.
-"""
+# CIFAR-10: 50k train / 10k test, 10 classes, 32×32 RGB.
+# Train augmentation: random crop + horizontal flip. Test: none.
 
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
@@ -34,17 +20,7 @@ def get_cifar10_loaders(
     batch_size: int = 128,
     num_workers: int = 4,
 ) -> tuple[DataLoader, DataLoader]:
-    """
-    Download CIFAR-10 (if needed) and return (train_loader, test_loader).
-
-    Args:
-        data_dir:    where to store/look for raw data
-        batch_size:  training batch size (test loader uses 256 regardless)
-        num_workers: parallel data workers
-
-    Returns:
-        train_loader, test_loader
-    """
+    """Download CIFAR-10 if needed and return (train_loader, test_loader)."""
     train_tf = transforms.Compose([
         transforms.RandomCrop(32, padding=4),
         transforms.RandomHorizontalFlip(),

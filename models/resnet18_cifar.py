@@ -75,17 +75,6 @@ class ResNet18CIFAR(nn.Module):
         x = torch.flatten(x, 1)
         return self.fc(x)
 
-    def feature_maps(self, x: torch.Tensor) -> dict:
-        """Return intermediate feature maps for analysis."""
-        feats = {}
-        x = feats["stem"] = self.stem(x)
-        x = feats["layer1"] = self.layer1(x)
-        x = feats["layer2"] = self.layer2(x)
-        x = feats["layer3"] = self.layer3(x)
-        x = feats["layer4"] = self.layer4(x)
-        return feats
-
-
 def resnet18_cifar(num_classes: int = 10, checkpoint: str = None) -> ResNet18CIFAR:
     model = ResNet18CIFAR(num_classes=num_classes)
     if checkpoint:

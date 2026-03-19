@@ -1,18 +1,5 @@
-"""
-Benchmark and initial analysis of the trained ResNet-18 baseline.
-
-Run from the project root after training:
-    python scripts/benchmark.py --checkpoint checkpoints/baseline.pt
-
-Produces:
-  results/benchmark.json              — all numeric results
-  results/plots/training_curves.pdf   — loss + accuracy over epochs
-  results/plots/confusion_matrix.pdf  — per-class confusion
-  results/plots/per_class_acc.pdf     — bar chart of per-class accuracy
-  results/plots/model_summary.pdf     — params / FLOPs / size / latency table
-
-Prints a clean summary to stdout.
-"""
+# Benchmark a trained checkpoint: accuracy, FLOPs, latency, plots.
+# Usage: python scripts/benchmark.py --checkpoint checkpoints/baseline.pt
 
 import argparse
 import json
@@ -22,8 +9,8 @@ import sys
 import torch
 import torch.nn as nn
 import numpy as np
+import platform
 import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
 import seaborn as sns
 from sklearn.metrics import confusion_matrix
 
@@ -44,8 +31,6 @@ def _save(fig, name):
     plt.close(fig)
     print(f"  Saved: {path}")
 
-
-# ── Training curves ──────────────────────────────────────────────────────────
 
 def plot_training_curves(history: list[dict]):
     epochs = [r["epoch"] for r in history]
@@ -70,8 +55,6 @@ def plot_training_curves(history: list[dict]):
     fig.tight_layout()
     _save(fig, "training_curves.pdf")
 
-
-# ── Confusion matrix + per-class accuracy ───────────────────────────────────
 
 def get_predictions(model, loader, device):
     model.eval()
@@ -122,8 +105,6 @@ def plot_per_class_accuracy(preds, labels):
     return per_class
 
 
-# ── Model summary table ──────────────────────────────────────────────────────
-
 def plot_model_summary(report: dict):
     rows = [
         ["Parameters (M)",     f"{report['total_params']/1e6:.2f}"],
@@ -153,8 +134,6 @@ def plot_model_summary(report: dict):
     _save(fig, "model_summary.pdf")
 
 
-# ── Main ─────────────────────────────────────────────────────────────────────
-
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--checkpoint",  type=str, required=True)
@@ -163,7 +142,9 @@ def main():
     p.add_argument("--workers",     type=int, default=4)
     args = p.parse_args()
 
-    device = torch.device("cpu")  # benchmark on CPU for reproducible latency
+    device = torch.device("cpu")  # CPU benchmark — ARM hardware is representative of edge targets
+    cpu_info = platform.processor() or platform.machine()
+    print(f"Benchmarking on: {platform.system()} {platform.machine()} — {cpu_info}")
 
     _, test_loader = get_cifar10_loaders(args.data_dir, batch_size=256, num_workers=args.workers)
 
@@ -225,6 +206,8 @@ def main():
         "test_loss": final_loss,
         "test_acc": final_acc,
         "per_class_acc": dict(zip(CIFAR10_CLASSES, per_class)),
+        "benchmark_platform": f"{platform.system()} {platform.machine()}",
+        "benchmark_cpu": cpu_info,
         **report,
     }
     os.makedirs("./results", exist_ok=True)

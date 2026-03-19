@@ -1,7 +1,3 @@
-"""
-Model metrics: parameters, FLOPs, size, inference latency.
-"""
-
 import time
 import torch
 import torch.nn as nn

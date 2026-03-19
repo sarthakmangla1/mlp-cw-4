@@ -1,7 +1,3 @@
-"""
-Training and evaluation loops.
-"""
-
 import time
 import torch
 import torch.nn as nn
@@ -48,14 +44,15 @@ def train(
     weight_decay: float = 5e-4,
     device: torch.device = None,
     label: str = "train",
+    progress_path: str = None,
 ) -> list[dict]:
-    """
-    Standard training loop: SGD + momentum + cosine LR decay.
-    Returns per-epoch history as list of dicts.
+    """SGD + Nesterov + cosine LR. Returns per-epoch history as list of dicts.
 
-    LR schedule: cosine anneal from lr → 0 over `epochs` epochs.
-    Optimizer: SGD with momentum=0.9 (standard for CIFAR-10 papers).
+    progress_path: if set, writes a small JSON status file after every epoch
+                   so you can monitor training remotely (e.g. from your Mac via Drive).
     """
+    import json
+
     if device is None:
         device = torch.device("cpu")
 
@@ -84,4 +81,17 @@ def train(
             f"| val_loss={val_loss:.4f} val_acc={val_acc:.2f}%"
             f"| lr={row['lr']:.5f} ({row['elapsed']:.1f}s)"
         )
+
+        if progress_path:
+            best_so_far = max(history, key=lambda r: r["val_acc"])
+            with open(progress_path, "w") as f:
+                json.dump({
+                    "epoch": epoch,
+                    "total_epochs": epochs,
+                    "val_acc": round(val_acc, 2),
+                    "best_val_acc": round(best_so_far["val_acc"], 2),
+                    "best_epoch": best_so_far["epoch"],
+                    "elapsed_s": round(row["elapsed"], 1),
+                }, f, indent=2)
+
     return history

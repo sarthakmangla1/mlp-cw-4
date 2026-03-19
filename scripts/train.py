@@ -1,21 +1,6 @@
-"""
-Train ResNet-18 on CIFAR-10 and save the baseline checkpoint.
-
-Run from the project root:
-    python scripts/train.py
-
-Key hyperparameters follow the standard CIFAR-10 recipe used across papers:
-  - SGD + Nesterov momentum, weight decay 5e-4
-  - Cosine LR anneal from 0.1 → 0
-  - 200 epochs, batch 128
-  - Random crop + horizontal flip augmentation
-
-Expected result: ~94-95% top-1 accuracy.
-
-Outputs:
-  checkpoints/baseline.pt   — model state_dict
-  results/train_history.json — per-epoch loss/accuracy
-"""
+# Train ResNet-18 on CIFAR-10. Saves checkpoint + per-epoch history.
+# Usage: python scripts/train.py
+# Expected: ~94-95% top-1 accuracy after 200 epochs.
 
 import argparse
 import json
@@ -28,15 +13,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from data import get_cifar10_loaders
 from models import resnet18_cifar
-from utils import train, evaluate
-from utils.metrics import model_report
+from utils import train
 
 
 def get_device():
-    if torch.backends.mps.is_available():
-        return torch.device("mps")
     if torch.cuda.is_available():
-        return torch.device("cuda")
+        return torch.device("cuda")   # Colab GPU / cluster
+    if torch.backends.mps.is_available():
+        return torch.device("mps")    # Apple Silicon
     return torch.device("cpu")
 
 
@@ -62,10 +46,12 @@ def main():
     total_params = sum(p.numel() for p in model.parameters())
     print(f"Parameters: {total_params:,}")
 
+    os.makedirs("./results", exist_ok=True)
     history = train(
         model, train_loader, test_loader,
         epochs=args.epochs, lr=args.lr, weight_decay=args.wd,
         device=device, label="baseline",
+        progress_path="./results/progress.json",
     )
 
     best = max(history, key=lambda r: r["val_acc"])
